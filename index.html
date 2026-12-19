@@ -35,9 +35,9 @@
     }
     .grid-advisors {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(430px, 1fr));
+      grid-template-columns: 1fr;
       gap: 14px;
-      max-width: 1280px;
+      max-width: 560px;
       margin: 0 auto;
     }
     .advisor {
@@ -171,7 +171,7 @@
     .badge-chg { color: var(--change); background: var(--change-bg); padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 10px; }
     .status-note { font-size: 11px; color: var(--muted); }
     .footer {
-      max-width: 1280px;
+      max-width: 560px;
       margin: 12px auto 0;
       font-size: 11px;
       color: var(--muted);
@@ -254,7 +254,7 @@
 
     function specLabel(entry) {
       if (!entry) return "Empty";
-      return `${entry.spec} ${entry.cls}`;
+      return `${entry.spec}${entry.cls}`;
     }
 
     function isHealerSpec(specName) {
@@ -372,185 +372,4 @@
       if (is2v2) {
         enemyCol = [0, 1].map(i => {
           const active = s.activeSlot === i ? "active" : "";
-          const label = s.enemies[i] ? `Enemy ${i + 1}: ${specLabel(s.enemies[i])}` : `Enemy ${i + 1} (Select)`;
-          return `<div class="slot ${active}" data-mode="2v2" data-slot="${i}"><span class="slot-label">${label}</span><span class="slot-tag">#${i + 1}</span></div>`;
-        }).join("");
-
-        friendlyCol = `
-          <div class="slot locked"><span class="slot-label">You · Wildstalker Feral</span><span class="slot-tag">LOCKED</span></div>
-          <div class="slot locked"><span class="slot-label">Restoration Shaman · Farseer</span><span class="slot-tag">LOCKED</span></div>
-        `;
-      } else {
-        const dpsSlot = (key, prefix) => {
-          const active = s.activeSlot === key ? "active" : "";
-          const label = s[key] ? `${prefix}: ${specLabel(s[key])}` : `${prefix} (Select)`;
-          return `<div class="slot ${active}" data-mode="3v3" data-slot="${key}"><span class="slot-label">${label}</span><span class="slot-tag">DPS</span></div>`;
-        };
-        const healerSelect = (key, label) => `
-          <select class="slot-select" data-mode="3v3" data-healer="${key}">
-            <option value="">${label}...</option>
-            ${HEALERS.map(h => `<option value="${h}" ${s[key] === h ? "selected" : ""}>${h}</option>`).join("")}
-          </select>
-        `;
-        enemyCol = `
-          ${dpsSlot("enemyDps1", "Enemy DPS 1")}
-          ${dpsSlot("enemyDps2", "Enemy DPS 2")}
-          ${healerSelect("enemyHealer", "Enemy healer")}
-        `;
-        friendlyCol = `
-          <div class="slot locked"><span class="slot-label">You · Feral</span><span class="slot-tag">LOCKED</span></div>
-          ${dpsSlot("friendlyDps", "Friendly DPS")}
-          ${healerSelect("friendlyHealer", "Friendly healer")}
-        `;
-      }
-
-      const swapRow = !is2v2 ? `
-        <div class="swap-row">
-          <button class="btn btn-sm" data-swap="dps1">Swap DPS (${s.enemyDps1 ? s.enemyDps1.spec : "Enemy 1"})</button>
-          <button class="btn btn-sm" data-swap="dps2">Swap DPS (${s.enemyDps2 ? s.enemyDps2.spec : "Enemy 2"})</button>
-          <button class="btn btn-sm" data-swap="healer">Swap healers</button>
-        </div>
-      ` : "";
-
-      const resultsHtml = rec ? `
-        <div class="results">
-          <div><strong>Kill target:</strong> ${rec.killTarget}</div>
-          <div><strong>Feral PvP Talents</strong></div>
-          ${renderTalents(mode, rec)}
-          <button class="btn btn-sm" data-confirm="${mode}">Confirm talents equipped</button>
-          <div class="status-note">Equipped state: ${s.confirmed ? "Confirmed" : "Assumed"}</div>
-          ${is2v2 ? `
-            <div><strong>Restoration Shaman PvP Talents</strong></div>
-            ${rec.shamanTalents.map((t, i) => `<div class="talent-line"><span>${i + 1}. ${t}</span></div>`).join("")}
-          ` : ""}
-        </div>
-      ` : "";
-
-      return `
-        <section class="advisor" data-advisor="${mode}">
-          <div class="advisor-head">
-            <h2 class="advisor-title">${title}</h2>
-            <button class="btn btn-sm" data-reset="${mode}">Reset</button>
-          </div>
-          <div class="cols">
-            <div>
-              <div class="col-heading enemy">Enemy</div>
-              <div class="slot-stack">${enemyCol}</div>
-            </div>
-            <div>
-              <div class="col-heading friendly">Friendly</div>
-              <div class="slot-stack">${friendlyCol}</div>
-            </div>
-          </div>
-          ${renderClassSelector(mode)}
-          ${swapRow}
-          <button class="btn btn-primary" data-recommend="${mode}" ${complete ? "" : "disabled"}>Get PvP recommendations</button>
-          ${resultsHtml}
-        </section>
-      `;
-    }
-
-    function maybeAutoRecalc(mode) {
-      const s = state[mode];
-      if (s.recommended !== null) {
-        s.recommended = computeRecommendations(mode);
-      }
-    }
-
-    function render() {
-      const app = document.getElementById("app");
-      app.innerHTML = renderAdvisor("2v2") + renderAdvisor("3v3");
-    }
-
-    document.getElementById("app").addEventListener("click", (e) => {
-      const resetBtn = e.target.closest("[data-reset]");
-      if (resetBtn) return resetMode(resetBtn.dataset.reset);
-
-      const slotEl = e.target.closest(".slot[data-slot]");
-      if (slotEl) {
-        const mode = slotEl.dataset.mode;
-        const val = slotEl.dataset.slot;
-        state[mode].activeSlot = mode === "2v2" ? Number(val) : val;
-        return render();
-      }
-
-      const clsBtn = e.target.closest("[data-cls]");
-      if (clsBtn) {
-        const mode = clsBtn.dataset.mode;
-        const cls = clsBtn.dataset.cls;
-        state[mode].openClass = state[mode].openClass === cls ? null : cls;
-        return render();
-      }
-
-      const specBtn = e.target.closest("[data-pick-spec]");
-      if (specBtn) {
-        const mode = specBtn.dataset.mode;
-        const entry = { cls: specBtn.dataset.pickCls, spec: specBtn.dataset.pickSpec };
-        const s = state[mode];
-        if (mode === "2v2") {
-          s.enemies[s.activeSlot] = entry;
-          const nextEmpty = s.enemies.findIndex(x => !x);
-          s.activeSlot = nextEmpty === -1 ? 0 : nextEmpty;
-        } else {
-          s[s.activeSlot] = entry;
-          const idx = SLOT_ORDER_3V3.indexOf(s.activeSlot);
-          const nextKey = SLOT_ORDER_3V3.find((_, i) => i > idx && !s[SLOT_ORDER_3V3[i]]) || SLOT_ORDER_3V3.find(k => !s[k]);
-          if (nextKey) s.activeSlot = nextKey;
-        }
-        s.openClass = null;
-        maybeAutoRecalc(mode);
-        return render();
-      }
-
-      const swapBtn = e.target.closest("[data-swap]");
-      if (swapBtn) {
-        const s = state["3v3"];
-        const kind = swapBtn.dataset.swap;
-        if (kind === "dps1") {
-          [s.friendlyDps, s.enemyDps1] = [s.enemyDps1, s.friendlyDps];
-        } else if (kind === "dps2") {
-          [s.friendlyDps, s.enemyDps2] = [s.enemyDps2, s.friendlyDps];
-        } else if (kind === "healer") {
-          [s.friendlyHealer, s.enemyHealer] = [s.enemyHealer, s.friendlyHealer];
-        }
-        maybeAutoRecalc("3v3");
-        return render();
-      }
-
-      const recBtn = e.target.closest("[data-recommend]");
-      if (recBtn) {
-        const mode = recBtn.dataset.recommend;
-        state[mode].recommended = computeRecommendations(mode);
-        return render();
-      }
-
-      const confirmBtn = e.target.closest("[data-confirm]");
-      if (confirmBtn) {
-        const mode = confirmBtn.dataset.confirm;
-        const s = state[mode];
-        if (s.recommended) {
-          s.equipped = [...s.recommended.feralTalents];
-          s.confirmed = true;
-          s.assumed = false;
-          return render();
-        }
-      }
-    });
-
-    document.getElementById("app").addEventListener("change", (e) => {
-      const sel = e.target.closest("select[data-healer]");
-      if (!sel) return;
-      const mode = sel.dataset.mode;
-      state[mode][sel.dataset.healer] = sel.value;
-      maybeAutoRecalc(mode);
-      render();
-    });
-
-    render();
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    }
-  </script>
-</body>
-</html>
+          const label = s.enemies[i] ? `Enemy
