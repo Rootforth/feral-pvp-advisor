@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feral PvP Advisor — 2v2 &amp; Solo Shuffle</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0d1117" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-2: #1f2630;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --enemy: #f85149;
+      --enemy-bg: rgba(248, 81, 73, 0.12);
+      --friendly: #3fb950;
+      --friendly-bg: rgba(63, 185, 80, 0.12);
+      --accent: #ff7d0a;
+      --accent-bg: rgba(255, 125, 10, 0.16);
+      --change: #d29922;
+      --change-bg: rgba(210, 153, 34, 0.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-size: 13px;
+    }
+    .grid-advisors {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(430px, 1fr));
+      gap: 14px;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    .advisor {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .advisor-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .advisor-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .btn {
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-sm { height: 28px; padding: 0 8px; font-size: 11px; }
+    .btn-primary {
+      width: 100%;
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: #ffb066;
+    }
+    .cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .col-heading {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 6px;
+      border-radius: 4px;
+      margin-bottom: 5px;
+    }
+    .col-heading.enemy { color: var(--enemy); background: var(--enemy-bg); }
+    .col-heading.friendly { color: var(--friendly); background: var(--friendly-bg); }
+    .slot-stack { display: flex; flex-direction: column; gap: 5px; }
+    .slot {
+      height: 34px;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .slot.locked { cursor: default; opacity: 0.92; }
+    .slot.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+    .slot-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+    .slot-tag { font-size: 10px; color: var(--muted); flex-shrink: 0; }
+    select.slot-select {
+      width: 100%;
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 0 6px;
+      font-size: 12px;
+    }
+    .class-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+    .class-btn {
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .class-btn.selected { border-color: var(--accent); background: var(--accent-bg); }
+    .spec-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .swap-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .results {
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .talent-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      border-radius: 5px;
+      background: var(--panel-2);
+      font-size: 12px;
+    }
+    .badge-ok { color: var(--friendly); font-weight: 700; font-size: 11px; }
+    .badge-chg { color: var(--change); background: var(--change-bg); padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 10px; }
+    .status-note { font-size: 11px; color: var(--muted); }
+    .footer {
+      max-width: 1280px;
+      margin: 12px auto 0;
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+    .footer a { color: #58a6ff; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main class="grid-advisors" id="app"></main>
+  <footer class="footer">
+    Retail PvP Advisory (Local Heuristics) · Verified baseline: World of Warcraft Retail PvP mechanics (Blizzard / Wowhead / Murlok.io reference) ·
+    Limitations: Local rule-based heuristics; does not read live in-game client state or verify real-time hotfixes.
+    <a href="https://murlok.io/" target="_blank" rel="noopener">Murlok.io</a> ·
+    <a href="https://www.wowhead.com/guides/pvp" target="_blank" rel="noopener">Wowhead PvP</a>
+  </footer>
+
+  <script>
+    const CLASS_GRID = [
+      ["DK", "DH", "Druid", "Evoker", "Hunter"],
+      ["Mage", "Monk", "Paladin", "Priest", "Rogue"],
+      ["Shaman", "Warlock", "Warrior"]
+    ];
+
+    const SPECS = {
+      DK: ["Blood", "Frost", "Unholy"],
+      DH: ["Havoc", "Vengeance", "Devourer"],
+      Druid: ["Balance", "Feral", "Guardian", "Restoration"],
+      Evoker: ["Devastation", "Preservation", "Augmentation"],
+      Hunter: ["Beast Mastery", "Marksmanship", "Survival"],
+      Mage: ["Arcane", "Fire", "Frost"],
+      Monk: ["Brewmaster", "Mistweaver", "Windwalker"],
+      Paladin: ["Holy", "Protection", "Retribution"],
+      Priest: ["Discipline", "Holy", "Shadow"],
+      Rogue: ["Assassination", "Outlaw", "Subtlety"],
+      Shaman: ["Elemental", "Enhancement", "Restoration"],
+      Warlock: ["Affliction", "Demonology", "Destruction"],
+      Warrior: ["Arms", "Fury", "Protection"]
+    };
+
+    const HEALERS = [
+      "Restoration Druid",
+      "Preservation Evoker",
+      "Mistweaver Monk",
+      "Holy Paladin",
+      "Discipline Priest",
+      "Holy Priest",
+      "Restoration Shaman"
+    ];
+
+    const INITIAL_EQUIPPED = ["Wicked Claws", "Strength of the Wild", "Tireless Pursuit"];
+
+    const state = {
+      "2v2": {
+        enemies: [null, null],
+        activeSlot: 0,
+        openClass: null,
+        confirmed: false,
+        equipped: [...INITIAL_EQUIPPED],
+        assumed: true,
+        recommended: null
+      },
+      "3v3": {
+        enemyDps1: null,
+        enemyDps2: null,
+        friendlyDps: null,
+        enemyHealer: "",
+        friendlyHealer: "",
+        activeSlot: "enemyDps1",
+        openClass: null,
+        confirmed: false,
+        equipped: [...INITIAL_EQUIPPED],
+        assumed: true,
+        recommended: null
+      }
+    };
+
+    const SLOT_ORDER_3V3 = ["enemyDps1", "enemyDps2", "friendlyDps"];
+
+    function specLabel(entry) {
+      if (!entry) return "Empty";
+      return `${entry.spec} ${entry.cls}`;
+    }
+
+    function isHealerSpec(specName) {
+      return HEALERS.some(h => specName.startsWith(h.split(" ")[0]) && (specName.includes("Restoration") || specName.includes("Preservation") || specName.includes("Mistweaver") || specName.includes("Holy") || specName.includes("Discipline")));
+    }
+
+    function computeRecommendations(mode) {
+      const s = state[mode];
+      if (mode === "2v2") {
+        const [e1, e2] = s.enemies;
+        if (!e1 || !e2) return null;
+        const candidates = [
+          { id: "e1", label: specLabel(e1), entry: e1 },
+          { id: "e2", label: specLabel(e2), entry: e2 }
+        ];
+        const nonHealers = candidates.filter(c => !isHealerSpec(c.label));
+        const target = nonHealers.length ? nonHealers[0] : candidates[0];
+
+        const hasCaster = candidates.some(c => ["Mage", "Warlock", "Elemental", "Shadow", "Balance"].some(k => c.label.includes(k)));
+        const hasPhysical = candidates.some(c => ["Warrior", "Rogue", "Unholy", "Frost", "Havoc", "Survival", "Feral", "Retribution"].some(k => c.label.includes(k)));
+
+        const slot1 = "Wicked Claws";
+        const slot2 = hasPhysical || hasCaster ? "Strength of the Wild" : "Strength of the Wild";
+        const slot3 = hasCaster ? "High Winds" : (hasPhysical ? "Thorns" : "Leader of the Pack");
+
+        const shamanTalents = hasCaster
+          ? ["Grounding Totem", "Master of the Elements", "Lightning Lasso"]
+          : ["Static Field Totem", "Grounding Totem", "Burrow"];
+
+        return {
+          killTarget: target.label,
+          feralTalents: [slot1, slot2, slot3],
+          shamanTalents
+        };
+      } else {
+        if (!s.enemyDps1 || !s.enemyDps2 || !s.friendlyDps || !s.enemyHealer || !s.friendlyHealer) return null;
+        const dpsCandidates = [
+          { id: "dps1", label: specLabel(s.enemyDps1), entry: s.enemyDps1 },
+          { id: "dps2", label: specLabel(s.enemyDps2), entry: s.enemyDps2 }
+        ];
+        const target = dpsCandidates[0];
+        const allEnemies = [s.enemyDps1.spec, s.enemyDps2.spec, s.enemyHealer].join(" ");
+        const slot1 = "Wicked Claws";
+        const slot2 = "Strength of the Wild";
+        const slot3 = /Mage|Warlock|Elemental|Shadow|Balance/i.test(allEnemies) ? "High Winds" : "Thorns";
+        return {
+          killTarget: target.label,
+          feralTalents: [slot1, slot2, slot3]
+        };
+      }
+    }
+
+    function resetMode(mode) {
+      const s = state[mode];
+      if (mode === "2v2") {
+        s.enemies = [null, null];
+        s.activeSlot = 0;
+      } else {
+        s.enemyDps1 = null;
+        s.enemyDps2 = null;
+        s.friendlyDps = null;
+        s.enemyHealer = "";
+        s.friendlyHealer = "";
+        s.activeSlot = "enemyDps1";
+      }
+      s.openClass = null;
+      s.confirmed = false;
+      s.equipped = [...INITIAL_EQUIPPED];
+      s.assumed = true;
+      s.recommended = null;
+      render();
+    }
+
+    function renderClassSelector(mode) {
+      const s = state[mode];
+      const rows = CLASS_GRID.flat().map(cls => {
+        const selected = s.openClass === cls ? "selected" : "";
+        return `<button class="class-btn ${selected}" data-mode="${mode}" data-cls="${cls}">${cls}</button>`;
+      }).join("");
+
+      const specHtml = s.openClass
+        ? `<div class="spec-row">${SPECS[s.openClass].map(spec =>
+            `<button class="btn btn-sm" data-mode="${mode}" data-pick-cls="${s.openClass}" data-pick-spec="${spec}">${spec}</button>`
+          ).join("")}</div>`
+        : "";
+
+      return `<div class="class-grid">${rows}</div>${specHtml}`;
+    }
+
+    function renderTalents(mode, rec) {
+      const s = state[mode];
+      return rec.feralTalents.map((talent, idx) => {
+        const equippedTalent = s.equipped[idx];
+        const unchanged = equippedTalent === talent;
+        const badge = unchanged
+          ? `<span class="badge-ok">✓</span>`
+          : `<span class="badge-chg">CHANGE</span>`;
+        return `<div class="talent-line"><span>${idx + 1}. ${talent}</span>${badge}</div>`;
+      }).join("");
+    }
+
+    function renderAdvisor(mode) {
+      const s = state[mode];
+      const is2v2 = mode === "2v2";
+      const title = is2v2 ? "Feral 2v2 Advisor" : "Feral 3v3 Solo Shuffle Advisor";
+      const rec = s.recommended;
+
+      const complete = is2v2
+        ? Boolean(s.enemies[0] && s.enemies[1])
+        : Boolean(s.enemyDps1 && s.enemyDps2 && s.friendlyDps && s.enemyHealer && s.friendlyHealer);
+
+      let enemyCol = "";
+      let friendlyCol = "";
+
+      if (is2v2) {
+        enemyCol = [0, 1].map(i => {
+          const active = s.activeSlot === i ? "active" : "";
+          const label = s.enemies[i] ? `Enemy ${i + 1}: ${specLabel(s.enemies[i])}` : `Enemy ${i + 1} (Select)`;
+          return `<div class="slot ${active}" data-mode="2v2" data-slot="${i}"><span class="slot-label">${label}</span><span class="slot-tag">#${i + 1}</span></div>`;
+        }).join("");
+
+        friendlyCol = `
+          <div class="slot locked"><span class="slot-label">You · Wildstalker Feral</span><span class="slot-tag">LOCKED</span></div>
+          <div class="slot locked"><span class="slot-label">Restoration Shaman · Farseer</span><span class="slot-tag">LOCKED</span></div>
+        `;
+      } else {
+        const dpsSlot = (key, prefix) => {
+          const active = s.activeSlot === key ? "active" : "";
+          const label = s[key] ? `${prefix}: ${specLabel(s[key])}` : `${prefix} (Select)`;
+          return `<div class="slot ${active}" data-mode="3v3" data-slot="${key}"><span class="slot-label">${label}</span><span class="slot-tag">DPS</span></div>`;
+        };
+        const healerSelect = (key, label) => `
+          <select class="slot-select" data-mode="3v3" data-healer="${key}">
+            <option value="">${label}...</option>
+            ${HEALERS.map(h => `<option value="${h}" ${s[key] === h ? "selected" : ""}>${h}</option>`).join("")}
+          </select>
+        `;
+        enemyCol = `
+          ${dpsSlot("enemyDps1", "Enemy DPS 1")}
+          ${dpsSlot("enemyDps2", "Enemy DPS 2")}
+          ${healerSelect("enemyHealer", "Enemy healer")}
+        `;
+        friendlyCol = `
+          <div class="slot locked"><span class="slot-label">You · Feral</span><span class="slot-tag">LOCKED</span></div>
+          ${dpsSlot("friendlyDps", "Friendly DPS")}
+          ${healerSelect("friendlyHealer", "Friendly healer")}
+        `;
+      }
+
+      const swapRow = !is2v2 ? `
+        <div class="swap-row">
+          <button class="btn btn-sm" data-swap="dps1">Swap DPS (${s.enemyDps1 ? s.enemyDps1.spec : "Enemy 1"})</button>
+          <button class="btn btn-sm" data-swap="dps2">Swap DPS (${s.enemyDps2 ? s.enemyDps2.spec : "Enemy 2"})</button>
+          <button class="btn btn-sm" data-swap="healer">Swap healers</button>
+        </div>
+      ` : "";
+
+      const resultsHtml = rec ? `
+        <div class="results">
+          <div><strong>Kill target:</strong> ${rec.killTarget}</div>
+          <div><strong>Feral PvP Talents</strong></div>
+          ${renderTalents(mode, rec)}
+          <button class="btn btn-sm" data-confirm="${mode}">Confirm talents equipped</button>
+          <div class="status-note">Equipped state: ${s.confirmed ? "Confirmed" : "Assumed"}</div>
+          ${is2v2 ? `
+            <div><strong>Restoration Shaman PvP Talents</strong></div>
+            ${rec.shamanTalents.map((t, i) => `<div class="talent-line"><span>${i + 1}. ${t}</span></div>`).join("")}
+          ` : ""}
+        </div>
+      ` : "";
+
+      return `
+        <section class="advisor" data-advisor="${mode}">
+          <div class="advisor-head">
+            <h2 class="advisor-title">${title}</h2>
+            <button class="btn btn-sm" data-reset="${mode}">Reset</button>
+          </div>
+          <div class="cols">
+            <div>
+              <div class="col-heading enemy">Enemy</div>
+              <div class="slot-stack">${enemyCol}</div>
+            </div>
+            <div>
+              <div class="col-heading friendly">Friendly</div>
+              <div class="slot-stack">${friendlyCol}</div>
+            </div>
+          </div>
+          ${renderClassSelector(mode)}
+          ${swapRow}
+          <button class="btn btn-primary" data-recommend="${mode}" ${complete ? "" : "disabled"}>Get PvP recommendations</button>
+          ${resultsHtml}
+        </section>
+      `;
+    }
+
+    function maybeAutoRecalc(mode) {
+      const s = state[mode];
+      if (s.recommended !== null) {
+        s.recommended = computeRecommendations(mode);
+      }
+    }
+
+    function render() {
+      const app = document.getElementById("app");
+      app.innerHTML = renderAdvisor("2v2") + renderAdvisor("3v3");
+    }
+
+    document.getElementById("app").addEventListener("click", (e) => {
+      const resetBtn = e.target.closest("[data-reset]");
+      if (resetBtn) return resetMode(resetBtn.dataset.reset);
+
+      const slotEl = e.target.closest(".slot[data-slot]");
+      if (slotEl) {
+        const mode = slotEl.dataset.mode;
+        const val = slotEl.dataset.slot;
+        state[mode].activeSlot = mode === "2v2" ? Number(val) : val;
+        return render();
+      }
+
+      const clsBtn = e.target.closest("[data-cls]");
+      if (clsBtn) {
+        const mode = clsBtn.dataset.mode;
+        const cls = clsBtn.dataset.cls;
+        state[mode].openClass = state[mode].openClass === cls ? null : cls;
+        return render();
+      }
+
+      const specBtn = e.target.closest("[data-pick-spec]");
+      if (specBtn) {
+        const mode = specBtn.dataset.mode;
+        const entry = { cls: specBtn.dataset.pickCls, spec: specBtn.dataset.pickSpec };
+        const s = state[mode];
+        if (mode === "2v2") {
+          s.enemies[s.activeSlot] = entry;
+          const nextEmpty = s.enemies.findIndex(x => !x);
+          s.activeSlot = nextEmpty === -1 ? 0 : nextEmpty;
+        } else {
+          s[s.activeSlot] = entry;
+          const idx = SLOT_ORDER_3V3.indexOf(s.activeSlot);
+          const nextKey = SLOT_ORDER_3V3.find((_, i) => i > idx && !s[SLOT_ORDER_3V3[i]]) || SLOT_ORDER_3V3.find(k => !s[k]);
+          if (nextKey) s.activeSlot = nextKey;
+        }
+        s.openClass = null;
+        maybeAutoRecalc(mode);
+        return render();
+      }
+
+      const swapBtn = e.target.closest("[data-swap]");
+      if (swapBtn) {
+        const s = state["3v3"];
+        const kind = swapBtn.dataset.swap;
+        if (kind === "dps1") {
+          [s.friendlyDps, s.enemyDps1] = [s.enemyDps1, s.friendlyDps];
+        } else if (kind === "dps2") {
+          [s.friendlyDps, s.enemyDps2] = [s.enemyDps2, s.friendlyDps];
+        } else if (kind === "healer") {
+          [s.friendlyHealer, s.enemyHealer] = [s.enemyHealer, s.friendlyHealer];
+        }
+        maybeAutoRecalc("3v3");
+        return render();
+      }
+
+      const recBtn = e.target.closest("[data-recommend]");
+      if (recBtn) {
+        const mode = recBtn.dataset.recommend;
+        state[mode].recommended = computeRecommendations(mode);
+        return render();
+      }
+
+      const confirmBtn = e.target.closest("[data-confirm]");
+      if (confirmBtn) {
+        const mode = confirmBtn.dataset.confirm;
+        const s = state[mode];
+        if (s.recommended) {
+          s.equipped = [...s.recommended.feralTalents];
+          s.confirmed = true;
+          s.assumed = false;
+          return render();
+        }
+      }
+    });
+
+    document.getElementById("app").addEventListener("change", (e) => {
+      const sel = e.target.closest("select[data-healer]");
+      if (!sel) return;
+      const mode = sel.dataset.mode;
+      state[mode][sel.dataset.healer] = sel.value;
+      maybeAutoRecalc(mode);
+      render();
+    });
+
+    render();
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
